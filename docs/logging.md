@@ -78,6 +78,20 @@ The keys stay set until the request ends, so the lines written after the service
 handler, for example - name the order too. The filter clears the MDC when the request ends, so nothing leaks to the
 next request on the same thread.
 
+**`notification-service`, while an event is handled:**
+
+| Field | Set by | Meaning |
+|---|---|---|
+| `eventId` | `ConsumerLogContext` | the id of the event being handled, from the `oncebox_event_id` header |
+| `eventType` | `ConsumerLogContext` | the type of the event, from the `oncebox_event_type` header |
+| `orderId` | `ConsumerLogContext` | the order the event is about, from the event payload |
+| `customerId` | `ConsumerLogContext` | the customer the order belongs to, from the event payload |
+| `correlationId` | `ConsumerLogContext` | the correlation id of the request that caused the event, from the event payload |
+| `originTraceId` | `ConsumerLogContext` | the trace id of the request that caused the event, from the event payload's trace parent |
+
+The keys stay set while the event is handled. When the `ConsumerLogContext` closes - when the event handling is done -
+it removes exactly the keys it put, so nothing leaks to the next event on the same thread.
+
 The outbox pollers run outside any request; their lines carry no request fields. The correlation id travels on in
 the event payload, and the notification service writes it in its own messages.
 
@@ -129,6 +143,7 @@ correlationId:"checkout-1"                          # every line of one request
 traceId:"6a1f0e6c3b9d4f2a8e7c5b3a1d9f0e2c"          # one trace, both services
 application:"notification-service" and level:"WARN"
 logger_name:io.github.dmitriyiliyov.oncebox*        # what the outbox and inbox themselves report
+eventId:"123e4567-e89b-12d3-a456-426614174000"      # every line of one event being handled
 ```
 
 A `traceId` found in a log line opens the same trace in Grafana: **Explore → Tempo → TraceQL**, paste the id.
